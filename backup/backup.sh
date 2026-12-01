@@ -208,6 +208,20 @@ connect_repository() {
 # Kopia counts every "policy set" as a change and writes a new policy manifest even when the values are identical, so this is not run on every backup, only when
 # connecting for the first time and from the weekly job.
 apply_policy() {
+  # The traversal and compression settings, which both the global policy and the policy of the snapshot-backed mountpoint set. The global one alone should be
+  # enough, but while "/" is snapshotted, kopia gives a directory with a policy of its own only the settings that policy defines and kopia's built-in defaults
+  # for the rest, instead of the settings inherited from the global policy (https://github.com/kopia/kopia/issues/5763). Without them on the mountpoint, nothing
+  # under it is compressed and no .kopiaignore file under it is read. Adding .kopiaignore to a list which already holds it leaves the list as it is.
+  #
+  # TODO: Stop repeating the settings on the mountpoint policy once kopia inherits them.
+  #       Remove them from the mountpoint policy in the same change, with "--compression=inherit", "--ignore-cache-dirs=inherit" and "--clear-dot-ignore", so that
+  #       the global policy is the only place they are set.
+  local -a SHARED_ARGS=(
+    --ignore-cache-dirs=false
+    --compression=zstd-fastest
+    --add-dot-ignore=.kopiaignore
+  )
+
   kopia policy set --global \
     "--keep-latest=$BACKUP_KEEP_LATEST" \
     "--keep-hourly=$BACKUP_KEEP_HOURLY" \
@@ -216,15 +230,15 @@ apply_policy() {
     "--keep-monthly=$BACKUP_KEEP_MONTHLY" \
     "--keep-annual=$BACKUP_KEEP_ANNUAL" \
     --ignore-file-errors=true \
-    --ignore-cache-dirs=false \
-    --compression=zstd-fastest
+    "${SHARED_ARGS[@]}"
 
   # What is read from the snapshot cannot change while it is being read, so an error under this path is a real one, and it fails the run instead of being counted
   # and passed over. The snapshot is still written, so what could be read is kept, and the non-zero exit is what turns the rest into cron mail.
   if [ "$LVM_ENABLED" = 1 ]; then
     kopia policy set "$BACKUP_LVM_MOUNTPOINT" \
       --ignore-file-errors=false \
-      --ignore-dir-errors=false
+      --ignore-dir-errors=false \
+      "${SHARED_ARGS[@]}"
   fi
 }
 
