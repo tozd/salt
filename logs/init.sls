@@ -75,6 +75,80 @@ systemd-journald-service:
     - watch:
       - file: /etc/systemd/journald.conf.d/retention.conf
 
+# auditd records every program started inside a login session: commands run over ssh, interactively or as "ssh host command", every program those start in
+# turn, and cron jobs, because sshd and cron both set the login UID through pam_loginuid. Processes of system services and of Docker containers have no login
+# UID and are not recorded, while the "docker exec" command itself is. Records are read with "ausearch -k exec -i", for a rotated file with an additional
+# "-if /var/log/audit/audit.log.N", and summarized with "aureport -x". The arguments of every command are recorded in full, so a secret passed on a command line
+# ends up in these logs too, which only root and the adm group can read. Kernel audit messages which went to kern.log before, like AppArmor denials, go to
+# /var/log/audit/audit.log once auditd runs.
+auditd:
+  pkg.latest:
+    - refresh: true
+    - cache_valid_time: 600
+
+/etc/audit/rules.d/50-exec.rules:
+  file.managed:
+    - contents: |
+        # ------------------------------------------------------------------------
+        # THIS FILE HAS BEEN AUTOMATICALLY GENERATED VIA SALT-BASED CONFIGURATION.
+        # ANY MANUAL CHANGES WILL BE OVERWRITTEN!
+        # ------------------------------------------------------------------------
+        -a always,exit -F arch=b64 -S execve,execveat -F auid!=unset -k exec
+        -a always,exit -F arch=b32 -S execve,execveat -F auid!=unset -k exec
+    - user: root
+    - group: root
+    - mode: 640
+    - require:
+      - pkg: auditd
+
+# The logs are rotated once a week by the cron job below and not by size, so that how far back they reach does not depend on how busy the machine is. 28 files,
+# the current one and 27 rotated ones of a week each (189 days), reach back at least 6 months. With max_log_file_action set to IGNORE auditd never rotates on
+# its own, but a rotation requested with "auditctl --signal rotate" still keeps num_logs files and removes the oldest one. The rotated files are not compressed.
+auditd-max-log-file-action:
+  file.replace:
+    - name: /etc/audit/auditd.conf
+    - pattern: '^max_log_file_action[ \t]*=.*$'
+    - repl: 'max_log_file_action = IGNORE'
+    - backup: false
+    - require:
+      - pkg: auditd
+
+auditd-num-logs:
+  file.replace:
+    - name: /etc/audit/auditd.conf
+    - pattern: '^num_logs[ \t]*=.*$'
+    - repl: 'num_logs = 28'
+    - backup: false
+    - require:
+      - pkg: auditd
+
+/etc/cron.d/auditd-rotate:
+  file.managed:
+    - contents: |
+        # ------------------------------------------------------------------------
+        # THIS FILE HAS BEEN AUTOMATICALLY GENERATED VIA SALT-BASED CONFIGURATION.
+        # ANY MANUAL CHANGES WILL BE OVERWRITTEN!
+        # ------------------------------------------------------------------------
+
+        0 0 * * 1	root	/usr/sbin/auditctl --signal rotate
+    - user: root
+    - group: root
+    - mode: 644
+    - require:
+      - pkg: auditd
+
+# Every start of auditd loads the rules from /etc/audit/rules.d through "augenrules --load" (ExecStartPost of auditd.service), so a restart applies changed rules
+# and a changed configuration together.
+auditd-service:
+  service.running:
+    - name: auditd
+    - enable: true
+    - watch:
+      - pkg: auditd
+      - file: /etc/audit/rules.d/50-exec.rules
+      - file: auditd-max-log-file-action
+      - file: auditd-num-logs
+
 /usr/local/bin/prettylog:
   file.managed:
     - source: https://gitlab.com/tozd/go/zerolog/-/releases/v{{ prettylog_version }}/downloads/linux-amd64/prettylog
