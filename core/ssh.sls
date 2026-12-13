@@ -81,7 +81,7 @@ iptables-sshd-policy-ipv4:
     - require:
       - pkg: iptables
     - require_in:
-      - iptables: iptables-reject-policy
+      - iptables: iptables-reject-policy-ipv4
 
 iptables-sshd-policy-ipv6:
   iptables.append:
@@ -95,4 +95,4 @@ iptables-sshd-policy-ipv6:
     - require:
       - pkg: iptables
     - require_in:
-      - iptables: iptables-reject-policy
+      - iptables: iptables-reject-policy-ipv6

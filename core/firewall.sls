@@ -93,15 +93,27 @@ iptables-allow-icmp-ipv6:
     - require:
       - pkg: iptables
 
-iptables-reject-policy:
+iptables-reject-policy-ipv4:
   iptables.set_policy:
     - table: filter
     - chain: INPUT
     - policy: DROP
+    - save: true
     - require:
       - iptables: iptables-allow-localhost-ipv4-1
-      - iptables: iptables-allow-localhost-ipv6-1
       - iptables: iptables-allow-localhost-ipv4-2
-      - iptables: iptables-allow-localhost-ipv6-2
       - iptables: iptables-allow-established-ipv4
+      - iptables: iptables-allow-icmp-ipv4
+
+iptables-reject-policy-ipv6:
+  iptables.set_policy:
+    - table: filter
+    - family: ipv6
+    - chain: INPUT
+    - policy: DROP
+    - save: true
+    - require:
+      - iptables: iptables-allow-localhost-ipv6-1
+      - iptables: iptables-allow-localhost-ipv6-2
       - iptables: iptables-allow-established-ipv6
+      - iptables: iptables-allow-icmp-ipv6
