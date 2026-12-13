@@ -48,6 +48,28 @@ sshd-keepalive-tcp:
     - require:
       - pkg: openssh-server
 
+# sshd accepts only keys, also for root, so a root password (if root has one) works only on the console. sshd uses the first value it finds
+# for each option, and Ubuntu's sshd_config includes the files in sshd_config.d at its top, so these values override those set further down in
+# sshd_config (like "PermitRootLogin yes" which some installers write) and those of drop-in files which sort after this one (like cloud-init's).
+sshd-key-only:
+  file.managed:
+    - name: /etc/ssh/sshd_config.d/10-salt.conf
+    - contents: |
+        # ------------------------------------------------------------------------
+        # THIS FILE HAS BEEN AUTOMATICALLY GENERATED VIA SALT-BASED CONFIGURATION.
+        # ANY MANUAL CHANGES WILL BE OVERWRITTEN!
+        # ------------------------------------------------------------------------
+        PasswordAuthentication no
+        KbdInteractiveAuthentication no
+        PermitRootLogin prohibit-password
+    - user: root
+    - group: root
+    - mode: 644
+    - require:
+      - pkg: openssh-server
+    - watch_in:
+      - service: sshd-service
+
 iptables-sshd-policy-ipv4:
   iptables.append:
     - table: filter
