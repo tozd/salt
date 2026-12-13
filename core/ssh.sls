@@ -16,6 +16,18 @@ sshd-service:
       - pkg: openssh-server
       - file: /etc/ssh/sshd_config
 
+# Since Ubuntu 22.10 sshd is started through ssh.socket, and sshd-socket-generator turns ListenAddress and Port of sshd_config into the socket's
+# listening addresses. The generator runs on daemon-reload, and the socket listens on the new addresses only after it is restarted, which does not
+# end existing sessions. Restarting ssh.service alone keeps the old addresses. Servers where ssh.socket is not enabled skip this.
+sshd-socket-reload:
+  cmd.run:
+    - name: systemctl daemon-reload && systemctl restart ssh.socket
+    - onlyif: systemctl is-enabled --quiet ssh.socket
+    - onchanges:
+      - file: /etc/ssh/sshd_config
+    - require_in:
+      - service: sshd-service
+
 sshd-keepalive-client:
   file.blockreplace:
     - name: /etc/ssh/sshd_config
