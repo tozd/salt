@@ -13,12 +13,14 @@ single-host-reverse-proxy-image:
     - mode: 755
     - makedirs: true
 
+# The image sets the directory's owner and mode when the container starts, so Salt only creates it if it is missing.
 /srv/nginx/dockergen:
   file.directory:
     - user: root
     - group: root
     - mode: 755
     - makedirs: true
+    - unless: test -d /srv/nginx/dockergen
 
 /srv/nginx/letsencrypt:
   file.directory:
@@ -27,12 +29,14 @@ single-host-reverse-proxy-image:
     - mode: 755
     - makedirs: true
 
+# The image sets the directory's owner and mode when the container starts, so Salt only creates it if it is missing.
 /srv/nginx/dnsmasq:
   file.directory:
     - user: root
     - group: root
     - mode: 755
     - makedirs: true
+    - unless: test -d /srv/nginx/dnsmasq
 
 /srv/nginx/ssl:
   file.directory:
