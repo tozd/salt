@@ -3,13 +3,21 @@
 # THIS FILE HAS BEEN AUTOMATICALLY GENERATED VIA SALT-BASED CONFIGURATION.
 # ANY MANUAL CHANGES WILL BE OVERWRITTEN!
 # ------------------------------------------------------------------------
-# Prints usage of /srv, when it is a separate filesystem, and the number of Docker containers, in the format of landscape-sysinfo,
-# whose system information 50-landscape-sysinfo prints just before.
+# Prints the uptime, usage of /srv, when it is a separate filesystem, and the number of Docker containers, in the format of
+# landscape-sysinfo, whose system information 50-landscape-sysinfo prints just before.
 
 import os
 import subprocess
 
 lines = []
+
+# uptime -p prints, for example, "up 2 days, 3 hours, 4 minutes".
+try:
+    uptime = subprocess.run(["uptime", "--pretty"], capture_output=True, text=True, timeout=5, check=True).stdout.strip()
+except (OSError, subprocess.SubprocessError):
+    pass
+else:
+    lines.append(("Uptime:", uptime.removeprefix("up ")))
 
 # The same calculation and format which landscape-sysinfo uses for the usage of /.
 if os.path.ismount("/srv"):

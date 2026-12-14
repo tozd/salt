@@ -11,7 +11,7 @@ update-notifier-common:
     - refresh: true
     - cache_valid_time: 600
 
-# Adds usage of /srv and the number of Docker containers below the system information from landscape-common.
+# Adds the uptime, usage of /srv and the number of Docker containers below the system information from landscape-common.
 /etc/update-motd.d/51-sysinfo:
   file.managed:
     - source: salt://core/motd-sysinfo
