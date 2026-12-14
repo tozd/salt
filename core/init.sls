@@ -88,3 +88,4 @@ include:
   - .vim
   - .upgrades
   - .debsums
+  - .motd
