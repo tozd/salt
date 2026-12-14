@@ -75,6 +75,11 @@ curl:
     - refresh: true
     - cache_valid_time: 600
 
+rsync:
+  pkg.latest:
+    - refresh: true
+    - cache_valid_time: 600
+
 inputrc-history:
   file.blockreplace:
     - name: /etc/inputrc
