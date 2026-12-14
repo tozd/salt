@@ -90,8 +90,15 @@ inputrc-history:
         "\e[6~": history-search-forward
     - append_if_not_found: true
 
-# Keeps root's whole shell history and the time of each command. The block is appended to .bashrc, so it overrides the shorter limits which
-# Ubuntu's default .bashrc sets earlier in the file. Shells which do not read .bashrc treat the stored times as commands of their own.
+# Keeps root's whole shell history and the time of each command. Assigning a number to HISTFILESIZE cuts the history file to that many
+# lines at once, so lines which assign a number to HISTSIZE or HISTFILESIZE, like those in Ubuntu's default .bashrc, are removed, and the
+# block at the end sets both to -1, which means no limit. Shells which do not read .bashrc treat the stored times as commands of their own.
+bash-history-limits:
+  file.replace:
+    - name: /root/.bashrc
+    - pattern: '^(HISTSIZE|HISTFILESIZE)=["'']?[0-9]+["'']?\n'
+    - repl: ''
+
 bash-history:
   file.blockreplace:
     - name: /root/.bashrc
