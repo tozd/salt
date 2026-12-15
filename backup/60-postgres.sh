@@ -19,13 +19,6 @@
 # THIS FILE HAS BEEN AUTOMATICALLY GENERATED VIA SALT-BASED CONFIGURATION.
 # ANY MANUAL CHANGES WILL BE OVERWRITTEN!
 # ------------------------------------------------------------------------
-{%- if backup_lvm %}
-
-# The backup copies the database files themselves out of a filesystem snapshot.
-docker exec {{ pg_container }} psql --username=postgres --command='CHECKPOINT' > /dev/null
-{%- else %}
-
-set -o pipefail
 
 CONTAINER={{ pg_container }}
 OUT_DIR=/srv/backup/{{ name }}-pgsql
@@ -35,6 +28,17 @@ TMP_DIR=$OUT_DIR.tmp
 # each finished dump out of it afterwards is a rename rather than a copy.
 STAGE={{ pg_container_data_dir }}/backup-staging
 STAGE_ON_HOST={{ pg_data_dir }}/backup-staging
+{%- if backup_lvm %}
+
+# Dumps which a run without backup:lvm wrote, finished or still staged in the data directory, are older than the data directory in the snapshot. They are
+# removed, so that a restore cannot use them by mistake.
+rm --recursive --force "$OUT_DIR" "$TMP_DIR" "$OUT_DIR.previous" "$STAGE_ON_HOST"
+
+# The backup copies the database files themselves out of a filesystem snapshot.
+docker exec "$CONTAINER" psql --username=postgres --command='CHECKPOINT' > /dev/null
+{%- else %}
+
+set -o pipefail
 
 trap 'rm --recursive --force "$TMP_DIR" "$STAGE_ON_HOST"' EXIT
 

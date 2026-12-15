@@ -173,6 +173,10 @@ pillar, so that a machine is consistently in one mode or the other:
 | data directory    | backed up as it is                      | excluded through its own `.kopiaignore` |
 | collection script | flushes only, so that recovery is short | dumps the contents into `/srv/backup`   |
 
+With `lvm:` configured, a collection script also removes the dump which a run without it wrote into
+`/srv/backup`. That dump is older than the data directory in the snapshot, and a restore could use it by
+mistake.
+
 Whether the left column is valid at all is for the database to say, and not every one says the same.
 PostgreSQL documents filesystem-snapshot backup as supported when the snapshot is atomic and includes the
 write-ahead log, and MongoDB when journaling is enabled and the journal is on the same volume as the data

@@ -18,11 +18,16 @@
 # ------------------------------------------------------------------------
 
 CONTAINER={{ mongodb_container }}
+OUT_DIR=/srv/backup/{{ name }}-mongodb
+TMP_DIR=$OUT_DIR.tmp
 
 # Commands run inside the container, where run.config holds the password of the admin user. run.config is written for bash and not for a POSIX shell. MongoDB
 # tools receive the password on their standard input, never on their command line, which every process on the host can read. They report their progress even
 # when everything goes well, so their output is shown only when they fail.
 {%- if backup_lvm %}
+
+# A dump which a run without backup:lvm wrote is older than the database files in the snapshot. It is removed, so that a restore cannot use it by mistake.
+rm --recursive --force "$OUT_DIR" "$TMP_DIR" "$OUT_DIR.previous"
 
 # The backup copies the database files themselves out of a filesystem snapshot, from which MongoDB recovers through its journal.
 #
@@ -46,9 +51,6 @@ if ! OUTPUT=$(docker exec "$CONTAINER" bash -c '
   exit 1
 fi
 {%- else %}
-
-OUT_DIR=/srv/backup/{{ name }}-mongodb
-TMP_DIR=$OUT_DIR.tmp
 
 # The dump is written inside the container, which needs no volume of its own for that, and is copied out of it once it is complete.
 STAGE=/tmp/backup-staging

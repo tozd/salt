@@ -21,7 +21,13 @@ CONTAINER={{ mysql_container }}
 # Clients inside the container read the credentials from the file the Debian packaging of MariaDB maintains, so that no password appears on any command line.
 # The option has to be the first one given to a client.
 DEFAULTS=--defaults-file=/etc/mysql/debian.cnf
+
+OUT_DIR=/srv/backup/{{ name }}-mysql
+TMP_DIR=$OUT_DIR.tmp
 {%- if backup_lvm %}
+
+# A dump which a run without backup:lvm wrote is older than the data directory in the snapshot. It is removed, so that a restore cannot use it by mistake.
+rm --recursive --force "$OUT_DIR" "$TMP_DIR" "$OUT_DIR.previous"
 
 # The backup copies the database files themselves out of a filesystem snapshot. Flushing writes out and closes all tables, which shortens the recovery
 # InnoDB performs on the copy and leaves MyISAM tables consistent unless they are written to again before the snapshot is created.
@@ -29,9 +35,6 @@ docker exec "$CONTAINER" mysql "$DEFAULTS" --execute='FLUSH TABLES'
 {%- else %}
 
 set -o pipefail
-
-OUT_DIR=/srv/backup/{{ name }}-mysql
-TMP_DIR=$OUT_DIR.tmp
 
 trap 'rm --recursive --force "$TMP_DIR"' EXIT
 
